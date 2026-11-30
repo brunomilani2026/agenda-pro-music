@@ -10,7 +10,7 @@ const DIAS_A_FRENTE = 365;
 const TZ = 'America/Sao_Paulo';
 
 type Chave = { client_email: string; private_key: string };
-type Alvo = { key: string; date: string; starttime: string; endtime: string; reason: string };
+type Alvo = { key: string; date: string; starttime: string; endtime: string; reason: string; color: string };
 
 function lerChave(): Chave {
   const b64 = process.env.GOOGLE_SERVICE_ACCOUNT_B64;
@@ -64,13 +64,13 @@ export async function lerBloqueiosDoGoogle(): Promise<Alvo[]> {
       const ini = emSaoPaulo(ev.start.dateTime), fim = emSaoPaulo(ev.end.dateTime);
       const titulo = String(ev.summary || 'Compromisso').slice(0, 120);
       if (ini.date === fim.date) {
-        if (fim.hm > ini.hm) alvos.push({ key: `${ev.id}|${ini.date}`, date: ini.date, starttime: ini.hm, endtime: fim.hm, reason: titulo });
+        if (fim.hm > ini.hm) alvos.push({ key: `${ev.id}|${ini.date}`, date: ini.date, starttime: ini.hm, endtime: fim.hm, reason: titulo, color: ev.colorId });
       } else {
         // vira a noite: primeiro dia até 23:59, dias do meio inteiros, último dia a partir de 00:00
         for (let d = ini.date; d <= fim.date; d = getLocalISODate(new Date(new Date(`${d}T12:00:00Z`).getTime() + 86400000))) {
           const s = d === ini.date ? ini.hm : '00:00';
           const e = d === fim.date ? fim.hm : '23:59';
-          if (e > s) alvos.push({ key: `${ev.id}|${d}`, date: d, starttime: s, endtime: e, reason: titulo });
+          if (e > s) alvos.push({ key: `${ev.id}|${d}`, date: d, starttime: s, endtime: e, reason: titulo, color: ev.colorId });
         }
       }
     }
@@ -88,7 +88,7 @@ export async function sincronizarGoogleAgenda(simular: boolean) {
   const hoje = getLocalISODate(new Date(new Date().toLocaleString('en-US', { timeZone: TZ })));
 
   const { data: existentes, error } = await db.from('blocked_slot')
-    .select('id, date, starttime, endtime, reason, google_event_key')
+    .select('id, date, starttime, endtime, reason, google_event_key, google_color')
     .eq('idusers_fk', professorId).not('google_event_key', 'is', null).gte('date', hoje);
   if (error) throw new Error(`bloqueios: ${error.message}`);
 
@@ -98,7 +98,7 @@ export async function sincronizarGoogleAgenda(simular: boolean) {
   const criar = [...desejados.values()].filter(a => !porChave.has(a.key));
   const atualizar = [...desejados.values()].filter(a => {
     const b = porChave.get(a.key);
-    return b && (b.date !== a.date || b.starttime !== a.starttime || b.endtime !== a.endtime || (b.reason ?? '') !== a.reason);
+    return b && (b.date !== a.date || b.starttime !== a.starttime || b.endtime !== a.endtime || (b.reason ?? '') !== a.reason || (b.google_color ?? '') !== a.color);
   });
   const apagar = (existentes ?? []).filter(b => !desejados.has(b.google_event_key as string));
 
@@ -135,11 +135,11 @@ export async function sincronizarGoogleAgenda(simular: boolean) {
       if (e) throw new Error(`ajustar manual: ${e.message}`);
     }
     if (criar.length) {
-      const { error: e } = await db.from('blocked_slot').insert(criar.map(a => ({ idusers_fk: professorId, date: a.date, starttime: a.starttime, endtime: a.endtime, reason: a.reason, google_event_key: a.key })));
+      const { error: e } = await db.from('blocked_slot').insert(criar.map(a => ({ idusers_fk: professorId, date: a.date, starttime: a.starttime, endtime: a.endtime, reason: a.reason, google_event_key: a.key, google_color: a.color })));
       if (e) throw new Error(`criar: ${e.message}`);
     }
     for (const a of atualizar) {
-      const { error: e } = await db.from('blocked_slot').update({ date: a.date, starttime: a.starttime, endtime: a.endtime, reason: a.reason }).eq('idusers_fk', professorId).eq('google_event_key', a.key);
+      const { error: e } = await db.from('blocked_slot').update({ date: a.date, starttime: a.starttime, endtime: a.endtime, reason: a.reason, google_color: a.color }).eq('idusers_fk', professorId).eq('google_event_key', a.key);
       if (e) throw new Error(`atualizar: ${e.message}`);
     }
     if (apagar.length) {

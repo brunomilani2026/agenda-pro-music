@@ -9,7 +9,7 @@ import { Lesson, Instrument } from "@/types/lesson";
 import { useAppContext } from "../AppContext";
 import { fetchAgendaLessons, createAgendaLesson, updateAgendaLesson, deleteAgendaLesson, deleteAgendaLessonScope, countAgendaLessonsForDelete, fetchAgendaStudents, createAgendaStudent, autoCreatePaymentForLesson, rescheduleLessonByTeacher, releaseLessonForStudentReschedule, fetchBlockedSlots, fetchAgendaMeta, createBlockedSlot, deleteBlockedSlot, deleteBlockedSlotSeries, fetchDaysOff, toggleDayOff } from "./actions";
 import type { DeleteLessonScope } from "./actions";
-import { CheckCircle, AlertCircle, RefreshCw, Lock, Trash2, CalendarOff, AlertTriangle, UserCheck, User, Maximize2, Minimize2, ZoomIn, ZoomOut } from "lucide-react";
+import { CheckCircle, AlertCircle, RefreshCw, Lock, Trash2, CalendarOff, AlertTriangle, UserCheck, User, Maximize2, Minimize2, ZoomIn, ZoomOut, Music, CalendarDays } from "lucide-react";
 import { isOverdueCancelNote, isOverduePayment, normalizeStudentName } from "@/lib/lesson-cancel-reasons";
 import { createPortal } from "react-dom";
 import { montarResumoAula, type TomLinha } from "@/lib/resumo-aula";
@@ -28,6 +28,21 @@ const HOURS_LIST = Array.from({ length: 31 }, (_, i) => {
 }); // 08:00 to 23:00
 
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 8); // For grid rendering
+
+// Bloqueios têm 3 origens, cada uma com sua cor (as aulas já usam âmbar, azul, verde, vermelho, roxo e rosa):
+//  manual (feito aqui) = vermelho · show (tangerina no Google) = ciano · compromisso (tomate no Google) = magenta.
+type BloqueioUI = { id: string; date: string; starttime: string; endtime: string; reason?: string; google_color?: string | null; google_event_key?: string | null };
+type TipoBloqueio = 'manual' | 'show' | 'google';
+const tipoDoBloqueio = (b: BloqueioUI): TipoBloqueio => {
+  if (b.google_color === '6' || (b.google_event_key && /^Show\s*[—-]/.test(b.reason ?? ''))) return 'show';
+  if (b.google_color || b.google_event_key) return 'google';
+  return 'manual';
+};
+const ESTILO_BLOQUEIO: Record<TipoBloqueio, { rgb: string; borda: string; texto: string; textoFraco: string; hover: string; Icone: typeof Lock }> = {
+  manual: { rgb: '239,68,68', borda: 'border-red-500/30', texto: 'text-red-400', textoFraco: 'text-red-400/70', hover: 'bg-red-500/10', Icone: Lock },
+  show: { rgb: '6,182,212', borda: 'border-cyan-400/50', texto: 'text-cyan-300', textoFraco: 'text-cyan-300/70', hover: 'bg-cyan-500/10', Icone: Music },
+  google: { rgb: '217,70,239', borda: 'border-fuchsia-400/50', texto: 'text-fuchsia-300', textoFraco: 'text-fuchsia-300/70', hover: 'bg-fuchsia-500/10', Icone: CalendarDays },
+};
 
 // Zoom da grade (computador): altura de cada hora = 80px × zoom/100. 100% é o tamanho de sempre.
 const HORA_PX_BASE = 80;
@@ -273,7 +288,7 @@ export default function AgendaPage() {
   };
 
   // Estados de Horários Bloqueados
-  const [blockedSlots, setBlockedSlots] = useState<{ id: string; date: string; starttime: string; endtime: string; reason?: string }[]>([]);
+  const [blockedSlots, setBlockedSlots] = useState<BloqueioUI[]>([]);
   const [isBlockModalOpen, setIsBlockModalOpen] = useState(false);
   const [blockForm, setBlockForm] = useState({ date: '', starttime: '08:00', endtime: '09:00', reason: '', wholeDay: false, wholeWeek: false, repeatWeeks: 1 });
   const [isSavingBlock, setIsSavingBlock] = useState(false);
@@ -1356,21 +1371,26 @@ export default function AgendaPage() {
                         const geo = getBlockGeometry(block.starttime, block.endtime, hourPx);
                         if (!geo) return null;
                         const { top, height } = geo;
+                        const tipo = tipoDoBloqueio(block);
+                        const est = ESTILO_BLOQUEIO[tipo];
+                        const Icone = est.Icone;
                         return (
                           <div
                             key={block.id}
                             onClick={(e) => { e.stopPropagation(); setBlockToDelete(block); }}
-                            className="lesson-card absolute left-1 right-1 rounded-md text-xs p-1.5 overflow-hidden cursor-pointer group border border-red-500/30"
-                            style={{ top: `${top}px`, height: `${height - 2}px`, background: 'repeating-linear-gradient(45deg, rgba(239,68,68,0.12), rgba(239,68,68,0.12) 4px, rgba(239,68,68,0.04) 4px, rgba(239,68,68,0.04) 10px)' }}
-                            title={`Bloqueado${block.reason ? `: ${block.reason}` : ''} — clique para remover`}
+                            className={`lesson-card absolute left-1 right-1 rounded-md text-xs p-1.5 overflow-hidden cursor-pointer group border ${est.borda}`}
+                            style={{ top: `${top}px`, height: `${height - 2}px`, background: `repeating-linear-gradient(45deg, rgba(${est.rgb},0.14), rgba(${est.rgb},0.14) 4px, rgba(${est.rgb},0.05) 4px, rgba(${est.rgb},0.05) 10px)` }}
+                            title={tipo === 'manual'
+                              ? `Bloqueado${block.reason ? `: ${block.reason}` : ''} — clique para remover`
+                              : `${block.reason || 'Compromisso'} — vem da Google Agenda (se remover aqui, volta na próxima sincronização; para apagar de vez, apague o evento lá)`}
                           >
-                            <div className="flex items-center gap-1 text-red-400 font-semibold">
-                              <Lock className="w-3 h-3 shrink-0" />
+                            <div className={`flex items-center gap-1 font-semibold ${est.texto}`}>
+                              <Icone className="w-3 h-3 shrink-0" />
                               <span className="truncate text-[10px]">{block.reason || 'Bloqueado'}</span>
                             </div>
-                            <div className="text-[9px] text-red-400/70">{block.starttime} – {block.endtime}</div>
-                            <div className="absolute inset-0 bg-red-500/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                              <Trash2 className="w-4 h-4 text-red-400" />
+                            <div className={`text-[9px] ${est.textoFraco}`}>{block.starttime} – {block.endtime}</div>
+                            <div className={`absolute inset-0 ${est.hover} opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center`}>
+                              <Trash2 className={`w-4 h-4 ${est.texto}`} />
                             </div>
                           </div>
                         );
