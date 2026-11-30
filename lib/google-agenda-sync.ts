@@ -4,7 +4,8 @@ import crypto from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/server';
 import { getLocalISODate } from '@/lib/utils';
 
-const COR_TOMATE = '11';
+// Tomate (11) = compromissos do professor; Tangerina (6) = shows criados pelo app financeiro.
+const CORES_QUE_BLOQUEIAM = new Set(['11', '6']);
 const DIAS_A_FRENTE = 365;
 const TZ = 'America/Sao_Paulo';
 
@@ -58,7 +59,7 @@ export async function lerBloqueiosDoGoogle(): Promise<Alvo[]> {
     const j = await r.json();
     if (!r.ok) throw new Error(`agenda Google: ${j?.error?.message || r.status}`);
     for (const ev of j.items ?? []) {
-      if (ev.status === 'cancelled' || ev.colorId !== COR_TOMATE) continue;
+      if (ev.status === 'cancelled' || !CORES_QUE_BLOQUEIAM.has(ev.colorId)) continue;
       if (!ev.start?.dateTime || !ev.end?.dateTime) continue; // só eventos com horário (dia inteiro não entra)
       const ini = emSaoPaulo(ev.start.dateTime), fim = emSaoPaulo(ev.end.dateTime);
       const titulo = String(ev.summary || 'Compromisso').slice(0, 120);
@@ -101,7 +102,38 @@ export async function sincronizarGoogleAgenda(simular: boolean) {
   });
   const apagar = (existentes ?? []).filter(b => !desejados.has(b.google_event_key as string));
 
+  // Bloqueios que o professor criou à mão no mesmo horário de um evento do Google: o evento passa a ser o dono do horário.
+  //  - bloqueio inteiro dentro do evento → apagado; - sobreposição parcial → encurtado; - bloqueio MAIOR que o evento
+  //    (ex.: fim de semana todo) → mantido, para não liberar o resto do dia sem querer.
+  const mudados = [...criar, ...atualizar];
+  const datasMud = [...new Set(mudados.map(a => a.date))];
+  const manuais = datasMud.length
+    ? ((await db.from('blocked_slot').select('id, date, starttime, endtime')
+        .eq('idusers_fk', professorId).is('google_event_key', null).in('date', datasMud)).data ?? [])
+    : [];
+  const manApagar = new Map<string, string>();
+  const manAjustar = new Map<string, { starttime: string; endtime: string }>();
+  const manMantidos: string[] = [];
+  for (const a of mudados) for (const m of manuais) {
+    if (manApagar.has(m.id) || m.date !== a.date) continue;
+    const ini = manAjustar.get(m.id)?.starttime ?? m.starttime, fim = manAjustar.get(m.id)?.endtime ?? m.endtime;
+    if (!(ini < a.endtime && fim > a.starttime)) continue;
+    if (ini >= a.starttime && fim <= a.endtime) manApagar.set(m.id, `${m.date} ${ini}-${fim} (coberto por "${a.reason}")`);
+    else if (ini < a.starttime && fim > a.endtime) manMantidos.push(`${m.date} ${ini}-${fim} (maior que "${a.reason}")`);
+    else if (ini < a.starttime) manAjustar.set(m.id, { starttime: ini, endtime: a.starttime });
+    else manAjustar.set(m.id, { starttime: a.endtime, endtime: fim });
+  }
+
   if (!simular) {
+    if (manApagar.size) {
+      const { error: e } = await db.from('blocked_slot').delete().in('id', [...manApagar.keys()]);
+      if (e) throw new Error(`apagar manuais: ${e.message}`);
+    }
+    for (const [id, h] of manAjustar) {
+      if (manApagar.has(id)) continue;
+      const { error: e } = await db.from('blocked_slot').update(h).eq('id', id);
+      if (e) throw new Error(`ajustar manual: ${e.message}`);
+    }
     if (criar.length) {
       const { error: e } = await db.from('blocked_slot').insert(criar.map(a => ({ idusers_fk: professorId, date: a.date, starttime: a.starttime, endtime: a.endtime, reason: a.reason, google_event_key: a.key })));
       if (e) throw new Error(`criar: ${e.message}`);
@@ -129,7 +161,10 @@ export async function sincronizarGoogleAgenda(simular: boolean) {
 
   return {
     simulacao: simular,
-    tomatesNoGoogle: desejados.size,
+    eventosNoGoogle: desejados.size,
+    bloqueiosManuaisApagados: [...manApagar.values()],
+    bloqueiosManuaisEncurtados: [...manAjustar.entries()].filter(([id]) => !manApagar.has(id)).map(([id, h]) => `${manuais.find(m => m.id === id)?.date} → ${h.starttime}-${h.endtime}`),
+    bloqueiosManuaisMantidos: manMantidos,
     criados: criar.map(a => `${a.date} ${a.starttime}-${a.endtime} ${a.reason}`),
     atualizados: atualizar.map(a => `${a.date} ${a.starttime}-${a.endtime} ${a.reason}`),
     apagados: apagar.map(b => `${b.date} ${b.starttime}-${b.endtime} ${b.reason ?? ''}`),
