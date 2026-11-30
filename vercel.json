@@ -21,12 +21,100 @@
       "schedule": "0 14 * * *"
     },
     {
-      "path": "/api/cron/google-agenda?rodada=meio-dia",
+      "path": "/api/cron/google-agenda?hora=00",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=01",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=02",
+      "schedule": "0 5 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=03",
+      "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=04",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=05",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=06",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=07",
+      "schedule": "0 10 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=08",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=09",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=10",
+      "schedule": "0 13 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=11",
+      "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=12",
       "schedule": "0 15 * * *"
     },
     {
-      "path": "/api/cron/google-agenda?rodada=noite",
+      "path": "/api/cron/google-agenda?hora=13",
+      "schedule": "0 16 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=14",
+      "schedule": "0 17 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=15",
+      "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=16",
+      "schedule": "0 19 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=17",
+      "schedule": "0 20 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=18",
+      "schedule": "0 21 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=19",
+      "schedule": "0 22 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=20",
       "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=21",
+      "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=22",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?hora=23",
+      "schedule": "0 2 * * *"
     }
   ],
   "regions": [
