@@ -945,6 +945,27 @@ export default function AgendaPage() {
     }
   };
 
+  // Teclado: 8 (ou seta para cima) sobe a grade e 2 (ou seta para baixo) desce, sem precisar mirar na barra.
+  // Ignorado quando o cursor está num campo de texto/lista ou há uma janela aberta por cima.
+  const algumaJanelaAberta = isModalOpen || isBlockModalOpen || isDaysOffModalOpen || isNewStudentModalOpen || !!blockToDelete || showDatePicker;
+  useEffect(() => {
+    if (algumaJanelaAberta) return;
+    const tecla = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const sobe = e.key === '8' || e.key === 'ArrowUp';
+      const desce = e.key === '2' || e.key === 'ArrowDown';
+      if (!sobe && !desce) return;
+      const alvo = e.target as HTMLElement | null;
+      if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
+      const el = scrollRef.current;
+      if (!el) return;
+      e.preventDefault();
+      el.scrollBy({ top: (sobe ? -1 : 1) * hourPx * 1.5, behavior: 'smooth' });
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [hourPx, algumaJanelaAberta]);
+
   const monthLabel = currentDate.toLocaleDateString("pt-BR", {
     month: "long",
     year: "numeric",
