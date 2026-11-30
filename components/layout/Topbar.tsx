@@ -12,6 +12,8 @@ import { formatName } from "@/lib/utils";
 
 interface TopbarProps {
   onMenuClick: () => void;
+  /** Fecha o menu lateral (celular) quando o sino abre. */
+  onBellOpen?: () => void;
   user: User | null;
   onToggleCollapse?: () => void;
   isCollapsed?: boolean;
@@ -98,7 +100,7 @@ const PAGE_META: Record<string, { title: string; subtitle: string }> = {
 };
 
 export default function Topbar({
-  onMenuClick, user, onToggleCollapse, isCollapsed, notificationScope, initialUnreadCount,
+  onMenuClick, onBellOpen, user, onToggleCollapse, isCollapsed, notificationScope, initialUnreadCount,
 }: TopbarProps) {
   const pathname = usePathname();
   const { teacherProfile } = useAppContext();
@@ -150,7 +152,7 @@ export default function Topbar({
       {/* Ações do topbar */}
       <div className="flex items-center gap-3 shrink-0">
         <FeedbackButton />
-        <NotificationBell scope={notificationScope} initialUnreadCount={initialUnreadCount} />
+        <NotificationBell scope={notificationScope} initialUnreadCount={initialUnreadCount} onOpen={onBellOpen} />
 
         <Link
           href={isStudentPortal ? '/aluno/perfil' : (user?.usertype === 'admin' ? '/admin' : '/configuracoes')}

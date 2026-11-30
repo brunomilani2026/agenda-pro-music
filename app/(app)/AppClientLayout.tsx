@@ -36,7 +36,8 @@ export default function AppClientLayout({
         {/* Conteúdo principal */}
         <div className={`flex flex-1 flex-col transition-all duration-300 ${isCollapsed ? 'lg:ml-20' : 'lg:ml-64'} overflow-hidden`}>
           <Topbar 
-            onMenuClick={() => setSidebarOpen(true)} 
+            onMenuClick={() => setSidebarOpen(true)}
+            onBellOpen={() => setSidebarOpen(false)}
             user={user}
             onToggleCollapse={() => setIsCollapsed(!isCollapsed)}
             isCollapsed={isCollapsed}

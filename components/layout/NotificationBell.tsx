@@ -32,9 +32,11 @@ interface NotificationBellProps {
    */
   scope?: NotificationBellScope | null;
   initialUnreadCount?: number;
+  /** Chamado ao abrir a lista (no celular, o layout fecha o menu lateral para ele não cobrir o sino). */
+  onOpen?: () => void;
 }
 
-export default function NotificationBell({ scope: scopeProp, initialUnreadCount }: NotificationBellProps = {}) {
+export default function NotificationBell({ scope: scopeProp, initialUnreadCount, onOpen }: NotificationBellProps = {}) {
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount ?? 0);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -190,6 +192,7 @@ export default function NotificationBell({ scope: scopeProp, initialUnreadCount 
 
   const handleToggle = async () => {
     if (!isOpen) {
+      onOpen?.();
       // Vai abrir o dropdown: busca as notificações
       setIsLoading(true);
       const data = await fetchMyNotifications();
