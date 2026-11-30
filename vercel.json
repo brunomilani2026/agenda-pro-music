@@ -19,6 +19,14 @@
     {
       "path": "/api/cron/whatsapp-cobranca",
       "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?rodada=meio-dia",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/google-agenda?rodada=noite",
+      "schedule": "0 23 * * *"
     }
   ],
   "regions": [
