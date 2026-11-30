@@ -9,7 +9,7 @@ import { Lesson, Instrument } from "@/types/lesson";
 import { useAppContext } from "../AppContext";
 import { fetchAgendaLessons, createAgendaLesson, updateAgendaLesson, deleteAgendaLesson, deleteAgendaLessonScope, countAgendaLessonsForDelete, fetchAgendaStudents, createAgendaStudent, autoCreatePaymentForLesson, rescheduleLessonByTeacher, releaseLessonForStudentReschedule, fetchBlockedSlots, fetchAgendaMeta, createBlockedSlot, deleteBlockedSlot, deleteBlockedSlotSeries, fetchDaysOff, toggleDayOff } from "./actions";
 import type { DeleteLessonScope } from "./actions";
-import { CheckCircle, AlertCircle, RefreshCw, Lock, Trash2, CalendarOff, AlertTriangle, UserCheck, User } from "lucide-react";
+import { CheckCircle, AlertCircle, RefreshCw, Lock, Trash2, CalendarOff, AlertTriangle, UserCheck, User, Maximize2, Minimize2, ZoomIn, ZoomOut } from "lucide-react";
 import { isOverdueCancelNote, isOverduePayment, normalizeStudentName } from "@/lib/lesson-cancel-reasons";
 import { createPortal } from "react-dom";
 import { montarResumoAula, type TomLinha } from "@/lib/resumo-aula";
@@ -28,6 +28,11 @@ const HOURS_LIST = Array.from({ length: 31 }, (_, i) => {
 }); // 08:00 to 23:00
 
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 8); // For grid rendering
+
+// Zoom da grade (computador): altura de cada hora = 80px × zoom/100. 100% é o tamanho de sempre.
+const HORA_PX_BASE = 80;
+const ZOOMS = [50, 65, 80, 100, 125, 150, 200, 250];
+const CHAVE_ZOOM = "agenda-zoom";
 
 function countWeekdayOccurrencesInMonth(dateStr: string): number {
   const start = new Date(dateStr + 'T12:00:00');
@@ -56,7 +61,7 @@ const COL_HORA_MOBILE = '3.5rem';
 const colunasGrade = (mobile: boolean) => ({ gridTemplateColumns: mobile ? `${COL_HORA_MOBILE} minmax(0, 1fr)` : 'repeat(8, minmax(0, 1fr))' });
 
 // Componente isolado para a linha "agora" — só ele re-renderiza a cada minuto
-const NowLine = memo(function NowLine({ weekDatesStr, mobile }: { weekDatesStr: string[]; mobile: boolean }) {
+const NowLine = memo(function NowLine({ weekDatesStr, mobile, hourPx }: { weekDatesStr: string[]; mobile: boolean; hourPx: number }) {
   const [now, setNow] = useState(new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 60000);
@@ -67,7 +72,7 @@ const NowLine = memo(function NowLine({ weekDatesStr, mobile }: { weekDatesStr: 
   const isThisWeek = weekDatesStr.includes(localRealToday);
   if (!isThisWeek || now.getHours() < 8) return null;
 
-  const topPx = ((now.getHours() + now.getMinutes() / 60) - 8) * 80;
+  const topPx = ((now.getHours() + now.getMinutes() / 60) - 8) * hourPx;
   const timeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   return (
@@ -93,9 +98,12 @@ const NowLine = memo(function NowLine({ weekDatesStr, mobile }: { weekDatesStr: 
 // nenhum estado da página, mas ficava inline no AgendaPage — que re-renderiza a
 // cada tecla digitada em qualquer modal — recriando ~130 elementos toda vez.
 // Com memo (sem props) o React pula a subárvore inteira.
-const HourGridBackground = memo(function HourGridBackground({ mobile }: { mobile: boolean }) {
+const HourGridBackground = memo(function HourGridBackground({ mobile, hourPx }: { mobile: boolean; hourPx: number }) {
   return (
-    <div className="w-full absolute inset-0 grid grid-rows-[repeat(16,minmax(64px,1fr))] md:grid-rows-[repeat(16,minmax(80px,1fr))]">
+    <div
+      className={`w-full absolute inset-0 grid ${mobile ? 'grid-rows-[repeat(16,minmax(64px,1fr))]' : ''}`}
+      style={mobile ? undefined : { gridTemplateRows: `repeat(16, ${hourPx}px)` }}
+    >
       {HOURS.map((h) => (
         <div key={h} className="border-b border-gray-700/50 w-full grid relative" style={colunasGrade(mobile)}>
           <div className="col-span-1 border-r border-gray-700 p-2">
@@ -125,17 +133,17 @@ const HourGridBackground = memo(function HourGridBackground({ mobile }: { mobile
  * na checagem de conflito, e o professor não via por que o horário estava ocupado.
  * Devolve null quando o bloco cai totalmente fora da janela.
  */
-function getBlockGeometry(startTime: string, endTime: string): { top: number; height: number } | null {
+function getBlockGeometry(startTime: string, endTime: string, hourPx: number = HORA_PX_BASE): { top: number; height: number } | null {
   const [startH, startM] = startTime.split(":").map(Number);
   const [endH, endM] = endTime.split(":").map(Number);
   if ([startH, startM, endH, endM].some(Number.isNaN)) return null;
 
-  const rawTop = ((startH + startM / 60) - 8) * 80;
-  const rawBottom = ((endH + endM / 60) - 8) * 80;
-  if (rawBottom <= 0 || rawTop >= 16 * 80) return null;
+  const rawTop = ((startH + startM / 60) - 8) * hourPx;
+  const rawBottom = ((endH + endM / 60) - 8) * hourPx;
+  if (rawBottom <= 0 || rawTop >= 16 * hourPx) return null;
 
   const top = Math.max(0, rawTop);
-  const height = Math.min(16 * 80, rawBottom) - top;
+  const height = Math.min(16 * hourPx, rawBottom) - top;
   if (height <= 0) return null;
 
   return { top, height };
@@ -183,6 +191,27 @@ export default function AgendaPage() {
     mq.addEventListener('change', atualizar);
     return () => mq.removeEventListener('change', atualizar);
   }, []);
+
+  // Zoom e tela cheia da grade (só no computador; no celular a grade segue como sempre).
+  const [zoom, setZoom] = useState(100);
+  const [telaCheia, setTelaCheia] = useState(false);
+  useEffect(() => {
+    try { const z = Number(localStorage.getItem(CHAVE_ZOOM)); if (ZOOMS.includes(z)) setZoom(z); } catch {}
+  }, []);
+  const mudarZoom = (dir: 1 | -1) => setZoom(atual => {
+    const i = ZOOMS.indexOf(atual);
+    const novo = ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, i + dir))];
+    try { localStorage.setItem(CHAVE_ZOOM, String(novo)); } catch {}
+    return novo;
+  });
+  useEffect(() => {
+    if (!telaCheia) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setTelaCheia(false); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [telaCheia]);
+  const cheia = telaCheia && !isMobile;
+  const hourPx = isMobile ? HORA_PX_BASE : HORA_PX_BASE * zoom / 100;
 
   // Estados do Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -919,7 +948,9 @@ export default function AgendaPage() {
   });
 
   return (
-    <div className="flex flex-col lg:flex-row min-h-full w-full gap-6 text-gray-100 bg-gray-900 -m-4 md:-m-6 p-4 md:p-6 rounded-tl-2xl relative">
+    <div className={cheia
+      ? "fixed inset-0 z-[70] flex flex-row w-full h-screen gap-6 text-gray-100 bg-gray-900 p-3 overflow-hidden"
+      : "flex flex-col lg:flex-row min-h-full w-full gap-6 text-gray-100 bg-gray-900 -m-4 md:-m-6 p-4 md:p-6 rounded-tl-2xl relative"}>
       
       {/* Notificação Flutuante / Toast */}
       {notification && (
@@ -937,7 +968,7 @@ export default function AgendaPage() {
       {/* Esquerda: Calendário e Grade */}
       <div className="flex-1 flex flex-col min-w-0 h-full">
         {/* Header da Agenda */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 flex-wrap">
+        <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 flex-wrap ${cheia ? 'mb-3' : 'mb-6'}`}>
           <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
 
             <div className="relative">
@@ -1028,6 +1059,43 @@ export default function AgendaPage() {
             </div>
           </div>
 
+          {!isMobile && (
+            <div className="flex items-center gap-1 bg-gray-800 rounded-lg p-1 border border-gray-700">
+              <button
+                onClick={() => mudarZoom(-1)}
+                disabled={zoom === ZOOMS[0]}
+                className="p-1.5 hover:bg-gray-700 rounded-md text-gray-400 hover:text-white transition-colors disabled:opacity-30"
+                aria-label="Diminuir o zoom da agenda"
+                title="Diminuir o zoom"
+              >
+                <ZoomOut className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => { setZoom(100); try { localStorage.setItem(CHAVE_ZOOM, '100'); } catch {} }}
+                className="px-2 text-xs font-bold text-gray-300 hover:text-white tabular-nums min-w-[3rem]"
+                title="Voltar para 100%"
+              >
+                {zoom}%
+              </button>
+              <button
+                onClick={() => mudarZoom(1)}
+                disabled={zoom === ZOOMS[ZOOMS.length - 1]}
+                className="p-1.5 hover:bg-gray-700 rounded-md text-gray-400 hover:text-white transition-colors disabled:opacity-30"
+                aria-label="Aumentar o zoom da agenda"
+                title="Aumentar o zoom"
+              >
+                <ZoomIn className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => setTelaCheia(v => !v)}
+                className="p-1.5 hover:bg-gray-700 rounded-md text-gray-400 hover:text-white transition-colors border-l border-gray-700 ml-1 pl-2"
+                aria-label={cheia ? "Sair da tela cheia" : "Agenda em tela cheia"}
+                title={cheia ? "Sair da tela cheia (Esc)" : "Agenda em tela cheia"}
+              >
+                {cheia ? <Minimize2 className="w-5 h-5 text-amber-400" /> : <Maximize2 className="w-5 h-5" />}
+              </button>
+            </div>
+          )}
           <button
             onClick={() => setIsDaysOffModalOpen(true)}
             className="bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold py-2 px-4 rounded-lg border border-gray-600 transition-all flex items-center gap-2"
@@ -1094,9 +1162,9 @@ export default function AgendaPage() {
               })}
             </div>
 
-            <div className="h-[1024px] md:h-[1280px] relative w-full md:min-w-[560px]">
+            <div className="relative w-full md:min-w-[560px]" style={{ height: isMobile ? 1024 : 16 * hourPx }}>
               {/* Linhas de Horas no background — com marcação de meia-hora */}
-              <HourGridBackground mobile={isMobile} />
+              <HourGridBackground mobile={isMobile} hourPx={hourPx} />
 
               {/* Aulas renderizadas por cima */}
               <div className="absolute inset-0 grid pointer-events-none" style={colunasGrade(isMobile)}>
@@ -1121,12 +1189,12 @@ export default function AgendaPage() {
                         const rect = e.currentTarget.getBoundingClientRect();
                         const yOffset = e.clientY - rect.top;
                         
-                        // Calcula a hora (cada hora tem 80px)
-                        const clickedFraction = yOffset / 80;
+                        // Calcula a hora (cada hora tem hourPx pixels; 80 com o zoom em 100%)
+                        const clickedFraction = yOffset / hourPx;
                         const clickedHourInt = 8 + Math.floor(clickedFraction);
-                        
-                        // Se clicou na metade de baixo do bloco (yOffset mod 80 >= 40), marca como 30 min
-                        const isHalf = (yOffset % 80) >= 40;
+
+                        // Se clicou na metade de baixo do bloco, marca como 30 min
+                        const isHalf = (yOffset % hourPx) >= hourPx / 2;
                         const minuteStr = isHalf ? "30" : "00";
 
                         if (clickedHourInt >= 8 && clickedHourInt <= 23) {
@@ -1158,7 +1226,7 @@ export default function AgendaPage() {
                       {/* Aulas em atraso: pintadas ANTES das ativas e com z-0,
                           para que qualquer aula real fique por cima. */}
                       {weeklyOverdueLessons.filter(l => l.date === dateStr).map(lesson => {
-                        const geo = getBlockGeometry(lesson.startTime, lesson.endTime);
+                        const geo = getBlockGeometry(lesson.startTime, lesson.endTime, hourPx);
                         if (!geo) return null;
 
                         return (
@@ -1185,7 +1253,7 @@ export default function AgendaPage() {
                       })}
 
                       {dayLessons.map(lesson => {
-                        const geo = getBlockGeometry(lesson.startTime, lesson.endTime);
+                        const geo = getBlockGeometry(lesson.startTime, lesson.endTime, hourPx);
                         if (!geo) return null;
                         const { top, height } = geo;
 
@@ -1256,7 +1324,7 @@ export default function AgendaPage() {
                       })()}
 
                       {blockedSlots.filter(b => b.date === dateStr).map(block => {
-                        const geo = getBlockGeometry(block.starttime, block.endtime);
+                        const geo = getBlockGeometry(block.starttime, block.endtime, hourPx);
                         if (!geo) return null;
                         const { top, height } = geo;
                         return (
@@ -1284,14 +1352,14 @@ export default function AgendaPage() {
               </div>
 
               {/* Linha "agora" isolada em componente próprio — só ela re-renderiza por minuto */}
-              <NowLine weekDatesStr={colunasVisiveis} mobile={isMobile} />
+              <NowLine weekDatesStr={colunasVisiveis} mobile={isMobile} hourPx={hourPx} />
             </div>
           </div>
         </div>
       </div>
 
       {/* Direita: Aulas do Dia Selecionado */}
-      <div className="w-full lg:w-80 bg-gray-800 rounded-xl shadow-xl border border-gray-700 flex flex-col mt-6 lg:mt-0 max-h-[70vh] lg:max-h-[calc(100vh-80px)] lg:h-full">
+      <div className={`w-full lg:w-80 bg-gray-800 rounded-xl shadow-xl border border-gray-700 ${cheia ? 'hidden' : 'flex flex-col'} mt-6 lg:mt-0 max-h-[70vh] lg:max-h-[calc(100vh-80px)] lg:h-full`}>
         <div className="p-5 border-b border-gray-700 bg-gray-800/80 rounded-t-xl shrink-0">
           <h2 className="text-lg font-bold text-white mb-1">Aulas do Dia</h2>
           <p className="text-sm text-amber-500 font-medium">
