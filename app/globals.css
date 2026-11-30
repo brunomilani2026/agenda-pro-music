@@ -76,6 +76,29 @@ html {
   background-clip: padding-box;
 }
 
+/* Barra de rolagem da grade da agenda: larga e visível, fácil de pegar com o mouse */
+.agenda-scroll {
+  overscroll-behavior: contain;
+}
+.agenda-scroll::-webkit-scrollbar {
+  width: 18px;
+  height: 18px;
+}
+.agenda-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+}
+.agenda-scroll::-webkit-scrollbar-thumb {
+  background: rgba(245, 158, 11, 0.55);
+  border-radius: 10px;
+  border: 4px solid transparent;
+  background-clip: padding-box;
+}
+.agenda-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 11, 0.85);
+  background-clip: padding-box;
+}
+
 /* Organic Noise / Film Grain Effect para quebrar as linhas de Vector do Tailwind */
 .bg-noise {
   position: fixed;

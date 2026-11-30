@@ -58,7 +58,10 @@ function weekdayLabel(iso?: string): string {
 // No celular a grade mostra UM dia por vez (os 7 dias do cabeçalho escolhem qual),
 // com a coluna de horas estreita e o resto da largura para o dia.
 const COL_HORA_MOBILE = '3.5rem';
-const colunasGrade = (mobile: boolean) => ({ gridTemplateColumns: mobile ? `${COL_HORA_MOBILE} minmax(0, 1fr)` : 'repeat(8, minmax(0, 1fr))' });
+// Computador: coluna de horas estreita (4,5rem) e os 7 dias dividem o resto.
+const COL_HORA_DESKTOP = '4.5rem';
+const COLUNAS_DESKTOP = `${COL_HORA_DESKTOP} repeat(7, minmax(0, 1fr))`;
+const colunasGrade = (mobile: boolean) => ({ gridTemplateColumns: mobile ? `${COL_HORA_MOBILE} minmax(0, 1fr)` : COLUNAS_DESKTOP });
 
 // Componente isolado para a linha "agora" — só ele re-renderiza a cada minuto
 const NowLine = memo(function NowLine({ weekDatesStr, mobile, hourPx }: { weekDatesStr: string[]; mobile: boolean; hourPx: number }) {
@@ -78,7 +81,7 @@ const NowLine = memo(function NowLine({ weekDatesStr, mobile, hourPx }: { weekDa
   return (
     <div
       className="absolute pointer-events-none z-30"
-      style={{ top: `${topPx}px`, left: mobile ? COL_HORA_MOBILE : '12.5%', right: 0 }}
+      style={{ top: `${topPx}px`, left: mobile ? COL_HORA_MOBILE : COL_HORA_DESKTOP, right: 0 }}
     >
       <div className="absolute left-0 right-0 border-t-2 border-red-400/80" />
       <div className="absolute -left-3 -top-[7px] flex items-center gap-1.5">
@@ -115,7 +118,7 @@ const HourGridBackground = memo(function HourGridBackground({ mobile, hourPx }: 
             </span>
           </div>
           {/* Linha pontilhada na metade (representa o slot de :30) */}
-          <div className="absolute right-0 top-1/2 border-t border-dashed border-gray-700/30 pointer-events-none" style={{ left: mobile ? COL_HORA_MOBILE : '12.5%' }} />
+          <div className="absolute right-0 top-1/2 border-t border-dashed border-gray-700/30 pointer-events-none" style={{ left: mobile ? COL_HORA_MOBILE : COL_HORA_DESKTOP }} />
           {/* Colunas vazias para compor a grade perfeitamente */}
           {Array.from({ length: mobile ? 1 : 7 }).map((_, i, arr) => (
             <div key={i} className={`col-span-1 border-r border-gray-700/50 ${i === arr.length - 1 ? 'border-transparent' : ''}`} />
@@ -1126,10 +1129,10 @@ export default function AgendaPage() {
           {/* Corpo da Grade scrollável */}
           <div
             ref={scrollRef}
-            className="flex-1 overflow-y-auto overflow-x-auto relative scrollbar-thin scrollbar-thumb-gray-600 scrollbar-track-transparent"
+            className="agenda-scroll flex-1 overflow-y-auto overflow-x-auto relative"
           >
             {/* Cabeçalho dos Dias (Sticky, dentro do container para compensar barra de rolagem) */}
-            <div className="sticky top-0 z-40 grid border-b border-gray-700 bg-gray-800/95 shadow-sm md:min-w-[560px]" style={{ gridTemplateColumns: isMobile ? 'repeat(7, minmax(0, 1fr))' : 'repeat(8, minmax(0, 1fr))' }}>
+            <div className="sticky top-0 z-40 grid border-b border-gray-700 bg-gray-800/95 shadow-sm md:min-w-[560px]" style={{ gridTemplateColumns: isMobile ? 'repeat(7, minmax(0, 1fr))' : COLUNAS_DESKTOP }}>
               {/* Coluna de Horários (vazia no topo); no celular o cabeçalho é só a faixa dos 7 dias */}
               {!isMobile && (
               <div className="col-span-1 border-r border-gray-700 p-2 lg:p-3 flex items-end justify-center">
