@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Sidebar from "@/components/layout/Sidebar";
 import Topbar from "@/components/layout/Topbar";
+import InstalarApp from "@/components/InstalarApp";
+import AtivarAvisos from "@/components/AtivarAvisos";
 import { AppProvider } from "./AppContext";
 import type { InitialAppData } from "./initial-data";
 import type { NotificationBellScope } from "@/components/layout/NotificationBell";
@@ -45,6 +47,12 @@ export default function AppClientLayout({
             initialUnreadCount={initialUnreadCount}
           />
           <main className="flex-1 p-4 md:p-6 bg-gray-900 overflow-y-auto custom-scrollbar">
+            {user?.usertype === "professor" && (
+              <>
+                <InstalarApp />
+                <AtivarAvisos papel="professor" />
+              </>
+            )}
             {children}
           </main>
         </div>

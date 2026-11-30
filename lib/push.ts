@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 type Notificacao = {
   recipient?: string | null;
   idstudent_fk?: string | null;
+  idusers_fk?: string | null;
   type?: string | null;
   title?: string | null;
   message?: string | null;
@@ -36,16 +37,20 @@ export function destinoDoAviso(n: Notificacao): string {
 }
 
 export async function enviarPush(n: Notificacao): Promise<{ enviados: number; removidos: number }> {
-  if (n.recipient !== 'student' || !n.idstudent_fk || !configurar()) return { enviados: 0, removidos: 0 };
+  const paraProfessor = n.recipient === 'teacher' && !!n.idusers_fk;
+  const paraAluno = n.recipient === 'student' && !!n.idstudent_fk;
+  if ((!paraProfessor && !paraAluno) || !configurar()) return { enviados: 0, removidos: 0 };
 
   const supabase = createAdminClient();
-  const { data: subs } = await supabase.from('push_subscription').select('id, endpoint, p256dh, auth').eq('idstudent_fk', n.idstudent_fk);
+  const { data: subs } = paraProfessor
+    ? await supabase.from('push_subscription').select('id, endpoint, p256dh, auth').eq('idusers_fk', n.idusers_fk!)
+    : await supabase.from('push_subscription').select('id, endpoint, p256dh, auth').eq('idstudent_fk', n.idstudent_fk!);
   if (!subs?.length) return { enviados: 0, removidos: 0 };
 
   const payload = JSON.stringify({
     title: (n.title || 'Agenda Pro Music').slice(0, 80),
     body: (n.message || '').slice(0, 180),
-    url: destinoDoAviso(n),
+    url: paraProfessor ? '/notificacoes' : destinoDoAviso(n),
   });
 
   let enviados = 0;
