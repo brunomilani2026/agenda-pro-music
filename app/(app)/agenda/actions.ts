@@ -86,6 +86,8 @@ export async function fetchAgendaStudents(): Promise<any[]> {
       phone: s.phone || '',
       email: s.email || '',
       guardianEmail: (s as any).guardian_email || '',
+      guardianName: (s as any).guardian_name || '',
+      guardianPhone: (s as any).guardian_phone || '',
       instrument: s.instrument || 'Outros',
       cpf: s.cpf || '',
       packagetype: s.packagetype || 'avulsa',
@@ -222,6 +224,9 @@ export async function updateAgendaStudent(
     if (studentData.guardianEmail && !isValidEmail(String(studentData.guardianEmail).trim())) {
       throw new Error("E-mail do responsável inválido");
     }
+    if (studentData.guardianPhone && !isValidPhone(studentData.guardianPhone)) {
+      throw new Error("WhatsApp do responsável inválido");
+    }
 
     if (studentData.phone && !isValidPhone(studentData.phone)) {
       throw new Error("Telefone inválido");
@@ -267,6 +272,15 @@ export async function updateAgendaStudent(
       ...(Object.prototype.hasOwnProperty.call(studentData, 'guardianEmail')
         && (String(studentData.guardianEmail || '').trim() !== '' || !!(existing as any)?.guardian_email)
         ? { guardian_email: String(studentData.guardianEmail || '').trim().toLowerCase() || null }
+        : {}),
+      // Nome e WhatsApp do responsável (cobrança por WhatsApp). Mesma regra: só grava se veio no envio e há o que gravar ou limpar.
+      ...(Object.prototype.hasOwnProperty.call(studentData, 'guardianName')
+        && (String(studentData.guardianName || '').trim() !== '' || !!(existing as any)?.guardian_name)
+        ? { guardian_name: String(studentData.guardianName || '').trim() || null }
+        : {}),
+      ...(Object.prototype.hasOwnProperty.call(studentData, 'guardianPhone')
+        && (String(studentData.guardianPhone || '').trim() !== '' || !!(existing as any)?.guardian_phone)
+        ? { guardian_phone: studentData.guardianPhone ? normalizePhoneForStorage(String(studentData.guardianPhone)) : null }
         : {}),
       instrument: studentData.instrument || 'Outros',
       cpf: studentData.cpf ? unmask(studentData.cpf) : null,

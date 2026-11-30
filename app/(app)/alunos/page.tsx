@@ -795,6 +795,17 @@ export default function AlunosPage() {
                   <p className="mt-2 text-xs text-gray-500">Se preencher, os e-mails de aulas, pagamentos e avisos deste aluno também são enviados para este endereço.</p>
                 </div>
 
+                {/* Responsável: nome e WhatsApp (cobrança de atraso vai para ele quando houver telefone) */}
+                <div className="group">
+                  <label className="block text-[10px] font-black text-gray-500 mb-3 uppercase tracking-[0.2em] group-focus-within:text-amber-500 transition-colors">Nome do responsável (opcional)</label>
+                  <input type="text" value={formData.guardianName || ""} onChange={e => setFormData({...formData, guardianName: e.target.value})} className="w-full bg-gray-900/50 border border-gray-700/50 rounded-2xl p-4 text-white focus:bg-gray-900 focus:border-amber-500/50 outline-none transition-all font-bold" placeholder="Ex: Natália" />
+                </div>
+                <div className="group">
+                  <label className="block text-[10px] font-black text-gray-500 mb-3 uppercase tracking-[0.2em] group-focus-within:text-amber-500 transition-colors">WhatsApp do responsável (opcional)</label>
+                  <input type="tel" value={formData.guardianPhone || ""} onChange={e => setFormData({...formData, guardianPhone: e.target.value})} className="w-full bg-gray-900/50 border border-gray-700/50 rounded-2xl p-4 text-white focus:bg-gray-900 focus:border-amber-500/50 outline-none transition-all font-bold" placeholder="Ex: +55 11 98213-1010" />
+                  <p className="mt-2 text-xs text-gray-500">Se preencher, a cobrança de atraso por WhatsApp vai para o responsável em vez do aluno.</p>
+                </div>
+
                 {/* CPF */}
                 <div className="group">
                   <label className="block text-[10px] font-black text-gray-500 mb-3 uppercase tracking-[0.2em] group-focus-within:text-amber-500 transition-colors">CPF</label>

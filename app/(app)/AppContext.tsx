@@ -20,6 +20,9 @@ export interface Student {
   email: string;
   /** E-mail do responsável (aluno menor): recebe cópia dos e-mails do sistema. */
   guardianEmail?: string;
+  /** Responsável (aluno menor): a cobrança de atraso por WhatsApp vai para ele quando há telefone. */
+  guardianName?: string;
+  guardianPhone?: string;
   instrument: string;
   lessonPrice: number;
   paymentMethod: PaymentMethod;

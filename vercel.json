@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/renovar-agenda",
       "schedule": "30 9 * * *"
+    },
+    {
+      "path": "/api/cron/whatsapp-cobranca",
+      "schedule": "0 14 * * *"
     }
   ],
   "regions": [
