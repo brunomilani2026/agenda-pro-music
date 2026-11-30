@@ -968,8 +968,8 @@ export default function AgendaPage() {
       {/* Esquerda: Calendário e Grade */}
       <div className="flex-1 flex flex-col min-w-0 h-full">
         {/* Header da Agenda */}
-        <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 flex-wrap ${cheia ? 'mb-3' : 'mb-6'}`}>
-          <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+        <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 flex-wrap ${cheia ? 'mb-3' : 'mb-6'}`}>
+          <div className="flex items-center gap-2 flex-wrap">
 
             <div className="relative">
               <div
@@ -977,7 +977,7 @@ export default function AgendaPage() {
                 title="Selecionar mês/ano"
                 onClick={handleOpenDatePicker}
               >
-                <h1 className="text-xl font-bold capitalize text-white group-hover:text-amber-500 transition-colors">
+                <h1 className="text-lg font-bold capitalize text-white whitespace-nowrap group-hover:text-amber-500 transition-colors">
                   {monthLabel}
                 </h1>
                 <svg className={`w-5 h-5 text-gray-400 group-hover:text-amber-500 transition-transform ${showDatePicker ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
@@ -1072,7 +1072,7 @@ export default function AgendaPage() {
               </button>
               <button
                 onClick={() => { setZoom(100); try { localStorage.setItem(CHAVE_ZOOM, '100'); } catch {} }}
-                className="px-2 text-xs font-bold text-gray-300 hover:text-white tabular-nums min-w-[3rem]"
+                className="px-1 text-xs font-bold text-gray-300 hover:text-white tabular-nums min-w-[2.5rem]"
                 title="Voltar para 100%"
               >
                 {zoom}%
@@ -1098,23 +1098,23 @@ export default function AgendaPage() {
           )}
           <button
             onClick={() => setIsDaysOffModalOpen(true)}
-            className="bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold py-2 px-4 rounded-lg border border-gray-600 transition-all flex items-center gap-2"
+            className="bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold text-sm whitespace-nowrap py-2 px-3 rounded-lg border border-gray-600 transition-all flex items-center gap-1.5"
           >
             <CalendarOff className="w-4 h-4 text-purple-400" />
             Dias de Folga
           </button>
           <button
             onClick={() => openBlockModal()}
-            className="bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold py-2 px-4 rounded-lg border border-gray-600 transition-all flex items-center gap-2"
+            className="bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold text-sm whitespace-nowrap py-2 px-3 rounded-lg border border-gray-600 transition-all flex items-center gap-1.5"
           >
             <Lock className="w-4 h-4 text-red-400" />
             Bloquear Horário
           </button>
           <button
             onClick={() => openNewLessonModal()}
-            className="bg-amber-500 hover:bg-amber-600 text-gray-900 font-semibold py-2 px-4 rounded-lg shadow-md shadow-amber-500/20 transition-all flex items-center gap-2"
+            className="bg-amber-500 hover:bg-amber-600 text-gray-900 font-semibold text-sm whitespace-nowrap py-2 px-3 rounded-lg shadow-md shadow-amber-500/20 transition-all flex items-center gap-1.5"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
             Nova Aula
