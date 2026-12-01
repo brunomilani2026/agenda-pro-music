@@ -817,7 +817,7 @@ export default function AgendaPage() {
     if (isDateTimeChanged) {
       const off = getDayOff(formData.date);
       if (off) {
-        showNotification(`Este dia é folga${off.reason ? ` (${off.reason})` : ''}. Desmarque em "Dias de Folga" para agendar.`, "error");
+        showNotification(`Este dia é folga${off.reason ? ` (${off.reason})` : ''}. Não é possível agendar nele.`, "error");
         return;
       }
     }
@@ -1011,7 +1011,7 @@ export default function AgendaPage() {
       {/* Esquerda: Calendário e Grade */}
       <div className="flex-1 flex flex-col min-w-0 h-full">
         {/* Header da Agenda */}
-        <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2 flex-wrap ${cheia ? 'mb-3' : 'mb-6'}`}>
+        <div className={`flex flex-row items-center gap-x-3 gap-y-2 flex-wrap ${cheia ? 'mb-3' : 'mb-6'}`}>
           <div className="flex items-center gap-2 flex-wrap">
 
             <div className="relative">
@@ -1139,16 +1139,8 @@ export default function AgendaPage() {
               </button>
             </div>
           )}
-          {/* Normal: "Nova Aula" fica embaixo de "Bloquear Horário". Tela cheia: tudo em uma linha. */}
-          <div className={`flex gap-2 ${cheia ? 'flex-row items-center' : 'flex-col items-end'}`}>
-          <div className="flex gap-2">
-          <button
-            onClick={() => setIsDaysOffModalOpen(true)}
-            className="bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold text-sm whitespace-nowrap py-2 px-3 rounded-lg border border-gray-600 transition-all flex items-center gap-1.5"
-          >
-            <CalendarOff className="w-4 h-4 text-purple-400" />
-            Dias de Folga
-          </button>
+          {/* Mês, navegação, zoom, Bloquear Horário e Nova Aula: tudo em uma linha só. */}
+          <div className="flex flex-row items-center gap-2">
           <button
             onClick={() => openBlockModal()}
             className="bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold text-sm whitespace-nowrap py-2 px-3 rounded-lg border border-gray-600 transition-all flex items-center gap-1.5"
@@ -1156,7 +1148,6 @@ export default function AgendaPage() {
             <Lock className="w-4 h-4 text-red-400" />
             Bloquear Horário
           </button>
-          </div>
           <button
             onClick={() => openNewLessonModal()}
             className="bg-amber-500 hover:bg-amber-600 text-gray-900 font-semibold text-sm whitespace-nowrap py-2 px-3 rounded-lg shadow-md shadow-amber-500/20 transition-all flex items-center gap-1.5"
@@ -1231,7 +1222,7 @@ export default function AgendaPage() {
                         if ((e.target as HTMLElement).closest('.lesson-card')) return;
                         const off = getDayOff(dateStr);
                         if (off) {
-                          showNotification(`Este dia é folga${off.reason ? ` (${off.reason})` : ''}. Desmarque em "Dias de Folga" para agendar.`, 'error');
+                          showNotification(`Este dia é folga${off.reason ? ` (${off.reason})` : ''}. Não é possível agendar nele.`, 'error');
                           return;
                         }
                         const rect = e.currentTarget.getBoundingClientRect();
