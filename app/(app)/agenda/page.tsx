@@ -972,7 +972,10 @@ export default function AgendaPage() {
       if (!sobe && !desce) return;
       const alvo = e.target as HTMLElement | null;
       if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
-      const el = scrollRef.current;
+      // Rola a grade; se ela não tem rolagem própria (modo normal), rola o primeiro contêiner acima que tenha.
+      let el: HTMLElement | null = scrollRef.current;
+      while (el && el.scrollHeight <= el.clientHeight + 1) el = el.parentElement;
+      if (!el) el = document.scrollingElement as HTMLElement | null;
       if (!el) return;
       e.preventDefault();
       // Passo curto (~1/3 de hora) e sem animação: apertar rola um pouquinho, segurar rola devagar e contínuo.
