@@ -967,18 +967,19 @@ export default function AgendaPage() {
     if (algumaJanelaAberta) return;
     const tecla = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const sobe = e.key === '8' || e.key === 'ArrowUp';
-      const desce = e.key === '2' || e.key === 'ArrowDown';
+      const sobe = e.key === '8' || e.key === 'ArrowUp' || e.code === 'Numpad8';
+      const desce = e.key === '2' || e.key === 'ArrowDown' || e.code === 'Numpad2';
       if (!sobe && !desce) return;
       const alvo = e.target as HTMLElement | null;
       if (alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName))) return;
       const el = scrollRef.current;
       if (!el) return;
       e.preventDefault();
-      el.scrollBy({ top: (sobe ? -1 : 1) * hourPx * 1.5, behavior: 'smooth' });
+      // Passo curto (~1/3 de hora) e sem animação: apertar rola um pouquinho, segurar rola devagar e contínuo.
+      el.scrollTop += (sobe ? -1 : 1) * Math.max(20, hourPx * 0.35);
     };
-    window.addEventListener('keydown', tecla);
-    return () => window.removeEventListener('keydown', tecla);
+    window.addEventListener('keydown', tecla, true);
+    return () => window.removeEventListener('keydown', tecla, true);
   }, [hourPx, algumaJanelaAberta]);
 
   const monthLabel = currentDate.toLocaleDateString("pt-BR", {
