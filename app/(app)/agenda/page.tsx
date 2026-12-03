@@ -119,8 +119,8 @@ const NowLine = memo(function NowLine({ weekDatesStr, mobile, hourPx }: { weekDa
 const HourGridBackground = memo(function HourGridBackground({ mobile, hourPx }: { mobile: boolean; hourPx: number }) {
   return (
     <div
-      className={`w-full absolute inset-0 grid ${mobile ? 'grid-rows-[repeat(16,minmax(64px,1fr))]' : ''}`}
-      style={mobile ? undefined : { gridTemplateRows: `repeat(16, ${hourPx}px)` }}
+      className="w-full absolute inset-0 grid"
+      style={{ gridTemplateRows: `repeat(16, ${hourPx}px)` }}
     >
       {HOURS.map((h) => (
         <div key={h} className="border-b border-gray-700/50 w-full grid relative" style={colunasGrade(mobile)}>
@@ -128,7 +128,7 @@ const HourGridBackground = memo(function HourGridBackground({ mobile, hourPx }: 
             <span className="text-xs text-gray-500 block text-right pr-2">
               {h.toString().padStart(2, '0')}:00
             </span>
-            <span className="text-[10px] text-gray-600/70 block text-right pr-2 mt-3 md:mt-5">
+            <span className="text-[10px] text-gray-600/70 block text-right pr-2 mt-5">
               {h.toString().padStart(2, '0')}:30
             </span>
           </div>
@@ -1201,7 +1201,7 @@ export default function AgendaPage() {
               })}
             </div>
 
-            <div className="relative w-full md:min-w-[560px]" style={{ height: isMobile ? 1024 : 16 * hourPx }}>
+            <div className="relative w-full md:min-w-[560px]" style={{ height: 16 * hourPx }}>
               {/* Linhas de Horas no background — com marcação de meia-hora */}
               <HourGridBackground mobile={isMobile} hourPx={hourPx} />
 
