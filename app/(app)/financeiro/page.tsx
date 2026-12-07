@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, useCallback, memo } from "react";
 import { useAppContext, Payment, PaymentMethod } from "../AppContext";
 import { CheckCircle, AlertCircle, Clock, TrendingUp, Wallet, AlertTriangle, RefreshCw, HandCoins, Trash2 } from "lucide-react";
 import { updatePaymentStatusDB, createManualPayment, renegotiateOverduePayment, settlePaymentManually, cancelPaymentManually } from "../agenda/actions";
-import { getLocalISODate } from "@/lib/utils";
+import { getLocalISODate, moeda } from "@/lib/utils";
 import { useSortableRows, SortableTh, type SortState } from "@/lib/sortable-rows";
 
 // Ordem de urgência da coluna Situação — o que o professor precisa ver primeiro.
@@ -80,7 +80,7 @@ const PaymentsList = memo(function PaymentsList({
                   {payment.notes && <p className="text-xs text-gray-500 truncate mt-0.5">{payment.notes}</p>}
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="font-black text-white whitespace-nowrap">R$ {Number(payment.amount).toFixed(2)}</p>
+                  <p className="font-black text-white whitespace-nowrap">R$ {moeda(payment.amount)}</p>
                   <span className={`inline-block mt-1 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider border rounded-full ${cfg.classes}`}>
                     {cfg.label}
                   </span>
@@ -160,7 +160,7 @@ const PaymentsList = memo(function PaymentsList({
                     )}
                   </td>
                   <td className="px-6 py-4 font-black text-white whitespace-nowrap">
-                    R$ {Number(payment.amount).toFixed(2)}
+                    R$ {moeda(payment.amount)}
                   </td>
                   <td className="px-6 py-4">
                     <span className="px-2.5 py-1 text-xs bg-gray-700 text-gray-300 rounded font-medium border border-gray-600">
@@ -418,7 +418,7 @@ export default function FinanceiroPage() {
   };
 
   const handleCancelPayment = async (payment: Payment) => {
-    const valor = `R$ ${Number(payment.amount || 0).toFixed(2)}`;
+    const valor = `R$ ${moeda(payment.amount || 0)}`;
     const confirmed = window.confirm(
       `Excluir o lançamento de ${valor} de ${payment.studentName}?\n\n` +
       `O aluno deixa de dever este valor. ` +
@@ -530,7 +530,7 @@ export default function FinanceiroPage() {
           </div>
           <div>
             <p className="text-emerald-500 font-bold text-xs uppercase tracking-widest mb-1">Recebido (Mês)</p>
-            <h2 className="text-2xl font-black text-white">R$ {totalRecebido.toFixed(2)}</h2>
+            <h2 className="text-2xl font-black text-white">R$ {moeda(totalRecebido)}</h2>
           </div>
         </div>
         <div className="bg-amber-500/10 border border-amber-500/20 p-5 rounded-2xl flex items-center gap-4">
@@ -539,7 +539,7 @@ export default function FinanceiroPage() {
           </div>
           <div>
             <p className="text-amber-500 font-bold text-xs uppercase tracking-widest mb-1">A Receber</p>
-            <h2 className="text-2xl font-black text-white">R$ {totalPendente.toFixed(2)}</h2>
+            <h2 className="text-2xl font-black text-white">R$ {moeda(totalPendente)}</h2>
           </div>
         </div>
         <div className="bg-red-500/10 border border-red-500/20 p-5 rounded-2xl flex items-center gap-4">
@@ -548,7 +548,7 @@ export default function FinanceiroPage() {
           </div>
           <div>
             <p className="text-red-400 font-bold text-xs uppercase tracking-widest mb-1">Atrasado</p>
-            <h2 className="text-2xl font-black text-white">R$ {totalVencido.toFixed(2)}</h2>
+            <h2 className="text-2xl font-black text-white">R$ {moeda(totalVencido)}</h2>
           </div>
         </div>
       </div>
@@ -590,7 +590,7 @@ export default function FinanceiroPage() {
                   <RefreshCw className="w-5 h-5 text-purple-400" /> Renegociar Pagamento
                 </h2>
                 <p className="text-sm text-gray-400 mt-1">
-                  {renegotiating.studentName} &mdash; R$ {Number(renegotiating.amount).toFixed(2)}
+                  {renegotiating.studentName} &mdash; R$ {moeda(renegotiating.amount)}
                 </p>
               </div>
               <button
@@ -671,7 +671,7 @@ export default function FinanceiroPage() {
                   <HandCoins className="w-5 h-5 text-emerald-400" /> Registrar Recebimento
                 </h2>
                 <p className="text-sm text-gray-400 mt-1">
-                  {settling.studentName} &mdash; R$ {Number(settling.amount).toFixed(2)}
+                  {settling.studentName} &mdash; R$ {moeda(settling.amount)}
                 </p>
               </div>
               <button
@@ -782,7 +782,7 @@ export default function FinanceiroPage() {
                   <option value="" disabled>Selecione o aluno...</option>
                   {students.map((s: any) => (
                     <option key={s.id} value={s.name}>
-                      {s.name}{s.packagetype && s.packagetype !== 'avulsa' ? ` — ${s.packagetype} · R$ ${Number(s.lessonPrice).toFixed(2)}` : ''}
+                      {s.name}{s.packagetype && s.packagetype !== 'avulsa' ? ` — ${s.packagetype} · R$ ${moeda(s.lessonPrice)}` : ''}
                     </option>
                   ))}
                 </select>
@@ -791,7 +791,7 @@ export default function FinanceiroPage() {
                   if (!s) return null;
                   return (
                     <p className="text-xs text-amber-500/80 mt-1.5 ml-1">
-                      {s.packagetype !== 'avulsa' ? `Plano ${s.packagetype} · R$ ${Number(s.lessonPrice).toFixed(2)} · ${s.paymentMethod}` : `Aula avulsa · ${s.paymentMethod}`}
+                      {s.packagetype !== 'avulsa' ? `Plano ${s.packagetype} · R$ ${moeda(s.lessonPrice)} · ${s.paymentMethod}` : `Aula avulsa · ${s.paymentMethod}`}
                     </p>
                   );
                 })()}

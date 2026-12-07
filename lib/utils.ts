@@ -266,3 +266,9 @@ export function normalizePhoneForStorage(value: string): string {
   return hasPlus ? `+${digits}` : digits;
 }
 
+
+/** Valor em reais com separador de milhar e vírgula nos centavos (sem o "R$"): 21750 → "21.750,00". */
+export function moeda(valor: number | string | null | undefined): string {
+  const n = Number(valor ?? 0);
+  return (Number.isFinite(n) ? n : 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
