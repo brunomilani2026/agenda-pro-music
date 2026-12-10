@@ -8,10 +8,13 @@ import {
   getUnreadCount,
   getNotificationScope,
   markAsRead,
-  markAllAsRead
+  markAllAsRead,
+  fetchPixAvisosAbertos
 } from "@/app/actions/notification.actions";
+import { settlePaymentManually } from "@/app/(app)/agenda/actions";
+import { ehAvisoPix, faturaDoAviso, type AvisoPix } from "@/lib/pix-aviso";
 import { Notification } from "@/types/database.types";
-import { formatDateTimeBR } from "@/lib/utils";
+import { formatDateTimeBR, moeda } from "@/lib/utils";
 import { useRouter, usePathname } from "next/navigation";
 
 // Cliente do navegador carregado sob demanda (ver o efeito abaixo).
@@ -41,6 +44,10 @@ export default function NotificationBell({ scope: scopeProp, initialUnreadCount,
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [avisos, setAvisos] = useState<AvisoPix[]>([]);
+  const [baixando, setBaixando] = useState<string | null>(null);
+  const [baixados, setBaixados] = useState<Record<string, boolean>>({});
+  const [erroBaixa, setErroBaixa] = useState<Record<string, string>>({});
   const [coords, setCoords] = useState<{ top: number; left: number; width: number } | null>(null);
   const triggerRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -193,13 +200,34 @@ export default function NotificationBell({ scope: scopeProp, initialUnreadCount,
   const handleToggle = async () => {
     if (!isOpen) {
       onOpen?.();
-      // Vai abrir o dropdown: busca as notificações
+      // Vai abrir o dropdown: busca as notificações (e, para o professor, as
+      // faturas em que o aluno avisou o Pix, para o botão de dar baixa)
       setIsLoading(true);
-      const data = await fetchMyNotifications();
+      const [data, a] = await Promise.all([
+        fetchMyNotifications(),
+        isAluno ? Promise.resolve([] as AvisoPix[]) : fetchPixAvisosAbertos().catch(() => [] as AvisoPix[]),
+      ]);
       setNotifications(data);
+      setAvisos(a);
       setIsLoading(false);
     }
     setIsOpen(!isOpen);
+  };
+
+  const handleConfirmarPix = async (e: React.MouseEvent, notif: Notification, fatura: AvisoPix) => {
+    e.stopPropagation();
+    if (!window.confirm(`Confirmar que você recebeu R$ ${moeda(fatura.amount)} por Pix? Isso dá baixa na fatura.`)) return;
+    setBaixando(notif.id);
+    setErroBaixa(prev => ({ ...prev, [notif.id]: '' }));
+    const r = await settlePaymentManually(fatura.id, { method: 'pix', notes: 'Baixa pela notificação — aluno avisou o Pix e o professor conferiu' });
+    setBaixando(null);
+    if (!r.success) {
+      setErroBaixa(prev => ({ ...prev, [notif.id]: r.error || 'Não foi possível dar baixa.' }));
+      return;
+    }
+    setBaixados(prev => ({ ...prev, [notif.id]: true }));
+    setAvisos(prev => prev.filter(x => x.id !== fatura.id));
+    if (!notif.read) await handleMarkAsRead(e, notif.id, false);
   };
 
   const handleMarkAsRead = async (e: React.MouseEvent, id: string, read: boolean) => {
@@ -322,7 +350,32 @@ export default function NotificationBell({ scope: scopeProp, initialUnreadCount,
                     <p className={`text-xs leading-relaxed ${notif.read ? 'text-gray-500' : 'text-gray-300'}`}>
                       {notif.message}
                     </p>
-                    
+
+                    {!isAluno && ehAvisoPix(notif) && (() => {
+                      if (baixados[notif.id]) {
+                        return (
+                          <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-green-400">
+                            <CheckCircle2 className="w-4 h-4" /> Recebimento confirmado — baixa dada
+                          </p>
+                        );
+                      }
+                      const fatura = faturaDoAviso(notif, avisos);
+                      if (!fatura) return null;
+                      return (
+                        <div className="mt-3">
+                          <button
+                            onClick={(e) => handleConfirmarPix(e, notif, fatura)}
+                            disabled={baixando === notif.id}
+                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black text-gray-900 bg-green-400 hover:bg-green-300 active:scale-[0.98] transition-all disabled:opacity-60"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                            {baixando === notif.id ? 'Dando baixa...' : `Confirmar recebimento · R$ ${moeda(fatura.amount)}`}
+                          </button>
+                          {erroBaixa[notif.id] && <p className="mt-2 text-xs text-red-400">{erroBaixa[notif.id]}</p>}
+                        </div>
+                      );
+                    })()}
+
                     {!notif.read && (
                       <div className="mt-2 flex justify-end opacity-0 group-hover:opacity-100 transition-opacity">
                         <button 

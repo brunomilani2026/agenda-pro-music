@@ -6,9 +6,7 @@ import { fetchMyNotifications, markAsRead, markAllAsRead, fetchPixAvisosAbertos 
 import { settlePaymentManually } from "../agenda/actions";
 import { formatDateTimeBR, moeda } from "@/lib/utils";
 
-type AvisoPix = { id: string; idstudent_fk: string; amount: number; notes: string | null; aluno_avisou_em: string };
-
-const ehAvisoPix = (n: any) => (n?.title || '').toLowerCase().includes('avisou que pagou por pix');
+import { ehAvisoPix, faturaDoAviso as acharFatura, type AvisoPix } from "@/lib/pix-aviso";
 
 export default function NotificacoesPage() {
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -29,15 +27,7 @@ export default function NotificacoesPage() {
 
   // Fatura que corresponde ao aviso: mesmo aluno e o horário do aviso mais próximo
   // da notificação (um aluno pode ter mais de uma fatura aberta).
-  const faturaDoAviso = (n: any): AvisoPix | null => {
-    if (!ehAvisoPix(n) || !n.idstudent_fk) return null;
-    const t = new Date(n.created_at || n.createdAt || 0).getTime();
-    const candidatas = avisos.filter(a => a.idstudent_fk === n.idstudent_fk);
-    if (candidatas.length === 0) return null;
-    return candidatas.reduce((melhor, a) =>
-      Math.abs(new Date(a.aluno_avisou_em).getTime() - t) < Math.abs(new Date(melhor.aluno_avisou_em).getTime() - t) ? a : melhor
-    );
-  };
+  const faturaDoAviso = (n: any): AvisoPix | null => acharFatura(n, avisos);
 
   const handleConfirmarPix = async (n: any, fatura: AvisoPix) => {
     const ok = window.confirm(`Confirmar que você recebeu R$ ${moeda(fatura.amount)} por Pix? Isso dá baixa na fatura.`);
