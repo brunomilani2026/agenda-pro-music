@@ -2,20 +2,58 @@
 
 import { useState, useEffect } from "react";
 import { Bell, Check, CheckCircle2, Clock, AlertCircle, Info, Calendar, XCircle, ChevronRight } from "lucide-react";
-import { fetchMyNotifications, markAsRead, markAllAsRead } from "@/app/actions/notification.actions";
-import { formatDateTimeBR } from "@/lib/utils";
+import { fetchMyNotifications, markAsRead, markAllAsRead, fetchPixAvisosAbertos } from "@/app/actions/notification.actions";
+import { settlePaymentManually } from "../agenda/actions";
+import { formatDateTimeBR, moeda } from "@/lib/utils";
+
+type AvisoPix = { id: string; idstudent_fk: string; amount: number; notes: string | null; aluno_avisou_em: string };
+
+const ehAvisoPix = (n: any) => (n?.title || '').toLowerCase().includes('avisou que pagou por pix');
 
 export default function NotificacoesPage() {
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [markingAll, setMarkingAll] = useState(false);
+  const [avisos, setAvisos] = useState<AvisoPix[]>([]);
+  const [baixando, setBaixando] = useState<string | null>(null);
+  const [baixados, setBaixados] = useState<Record<string, boolean>>({});
+  const [erroBaixa, setErroBaixa] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    fetchMyNotifications().then(n => {
+    Promise.all([fetchMyNotifications(), fetchPixAvisosAbertos().catch(() => [])]).then(([n, a]) => {
       setNotifications(n);
+      setAvisos(a);
       setLoading(false);
     });
   }, []);
+
+  // Fatura que corresponde ao aviso: mesmo aluno e o horário do aviso mais próximo
+  // da notificação (um aluno pode ter mais de uma fatura aberta).
+  const faturaDoAviso = (n: any): AvisoPix | null => {
+    if (!ehAvisoPix(n) || !n.idstudent_fk) return null;
+    const t = new Date(n.created_at || n.createdAt || 0).getTime();
+    const candidatas = avisos.filter(a => a.idstudent_fk === n.idstudent_fk);
+    if (candidatas.length === 0) return null;
+    return candidatas.reduce((melhor, a) =>
+      Math.abs(new Date(a.aluno_avisou_em).getTime() - t) < Math.abs(new Date(melhor.aluno_avisou_em).getTime() - t) ? a : melhor
+    );
+  };
+
+  const handleConfirmarPix = async (n: any, fatura: AvisoPix) => {
+    const ok = window.confirm(`Confirmar que você recebeu R$ ${moeda(fatura.amount)} por Pix? Isso dá baixa na fatura.`);
+    if (!ok) return;
+    setBaixando(n.id);
+    setErroBaixa(prev => ({ ...prev, [n.id]: '' }));
+    const r = await settlePaymentManually(fatura.id, { method: 'pix', notes: 'Baixa pela notificação — aluno avisou o Pix e o professor conferiu' });
+    setBaixando(null);
+    if (!r.success) {
+      setErroBaixa(prev => ({ ...prev, [n.id]: r.error || 'Não foi possível dar baixa.' }));
+      return;
+    }
+    setBaixados(prev => ({ ...prev, [n.id]: true }));
+    setAvisos(prev => prev.filter(a => a.id !== fatura.id));
+    if (!n.read) await handleMarkAsRead(n.id);
+  };
 
   const handleMarkAsRead = async (id: string) => {
     const ok = await markAsRead(id);
@@ -139,6 +177,32 @@ export default function NotificacoesPage() {
                       </span>
                     </div>
                     <p className="text-xs text-gray-400 leading-relaxed">{n.message?.replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3/$2/$1')}</p>
+
+                    {(() => {
+                      if (!ehAvisoPix(n)) return null;
+                      if (baixados[n.id]) {
+                        return (
+                          <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-green-400">
+                            <CheckCircle2 className="w-4 h-4" /> Recebimento confirmado — baixa dada
+                          </p>
+                        );
+                      }
+                      const fatura = faturaDoAviso(n);
+                      if (!fatura) return null;
+                      return (
+                        <div className="mt-3">
+                          <button
+                            onClick={() => handleConfirmarPix(n, fatura)}
+                            disabled={baixando === n.id}
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black text-gray-900 bg-green-400 hover:bg-green-300 active:scale-[0.98] transition-all disabled:opacity-60"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                            {baixando === n.id ? 'Dando baixa...' : `Confirmar recebimento · R$ ${moeda(fatura.amount)}`}
+                          </button>
+                          {erroBaixa[n.id] && <p className="mt-2 text-xs text-red-400">{erroBaixa[n.id]}</p>}
+                        </div>
+                      );
+                    })()}
 
                     <div className="flex items-center gap-3 mt-3">
                       {action && (

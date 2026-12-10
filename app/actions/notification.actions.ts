@@ -139,6 +139,31 @@ export async function fetchMyNotifications() {
   return await NotificationService.getByUser(user.idusers);
 }
 
+/**
+ * Faturas abertas em que o aluno clicou "Já paguei" (Pix). A notificação de aviso
+ * não guarda o id da fatura, então a tela de Notificações usa esta lista para
+ * achar a fatura certa (aluno + horário do aviso) e oferecer o botão de dar baixa.
+ */
+export async function fetchPixAvisosAbertos(): Promise<
+  { id: string; idstudent_fk: string; amount: number; notes: string | null; aluno_avisou_em: string }[]
+> {
+  const user = await getSessionUser();
+  if (!user || user.usertype === 'aluno') return [];
+  const db = await createClient();
+  const { data, error } = await db
+    .from('payment')
+    .select('id, idstudent_fk, amount, notes, aluno_avisou_em')
+    .eq('idusers_fk', user.idusers)
+    .in('status', ['pendente', 'vencido'])
+    .not('aluno_avisou_em', 'is', null)
+    .limit(200);
+  if (error) {
+    console.error('fetchPixAvisosAbertos:', error.message);
+    return [];
+  }
+  return (data ?? []) as any;
+}
+
 // Contagem de não lidas cacheada por 30s — o sino de notificações dispara em toda navegação.
 const cachedUnreadCountStudent = unstable_cache(
   async (idstudent_fk: string) => {
