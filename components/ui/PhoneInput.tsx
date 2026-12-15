@@ -36,6 +36,13 @@ function parseValue(value: string): { iso2: string; national: string } {
   return { iso2: DEFAULT_COUNTRY_ISO2, national: displayNational(DEFAULT_COUNTRY_ISO2, digits) };
 }
 
+// Seletor em ordem crescente de DDI (1, 7, 20, 27…); empate (ex.: +1) desempata
+// pelo nome. O rótulo começa com o DDI para dar para digitar "+55" e o
+// navegador pular direto para a opção (a digitação da <select> casa o início).
+const COUNTRIES_BY_DIAL = [...COUNTRIES].sort(
+  (a, b) => Number(a.dial) - Number(b.dial) || a.name.localeCompare(b.name, 'pt-BR')
+);
+
 export default function PhoneInput({
   value,
   onChange,
@@ -96,9 +103,9 @@ export default function PhoneInput({
         onChange={e => handleCountryChange(e.target.value)}
         className={selectClassName}
       >
-        {COUNTRIES.map(c => (
+        {COUNTRIES_BY_DIAL.map(c => (
           <option key={c.iso2} value={c.iso2}>
-            {flagEmoji(c.iso2)} +{c.dial}
+            +{c.dial} {flagEmoji(c.iso2)}
           </option>
         ))}
       </select>
