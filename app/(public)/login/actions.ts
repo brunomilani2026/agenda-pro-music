@@ -50,11 +50,12 @@ export async function submitLogin(formData: FormData) {
     if (user.usertype === 'aluno') {
       const { data: student } = await supabase
         .from('student')
-        .select('status')
+        .select('*')
         .eq('account_fk', auth.user.id)
         .maybeSingle();
 
-      if (student?.status === 'inativo') {
+      // Aluno pausado continua entrando (vê aulas e reposições).
+      if (student?.status === 'inativo' && !(student as any).paused_until) {
         await supabase.auth.signOut();
         return { error: 'Sua matrícula está inativa. Entre em contato com seu professor.' };
       }

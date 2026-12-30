@@ -23,6 +23,9 @@ export interface Student {
   /** Responsável (aluno menor): a cobrança de atraso por WhatsApp vai para ele quando há telefone. */
   guardianName?: string;
   guardianPhone?: string;
+  /** Aluno pausado (status inativo): mês previsto de volta e observação. */
+  pausedUntil?: string;
+  pauseNote?: string;
   instrument: string;
   lessonPrice: number;
   paymentMethod: PaymentMethod;

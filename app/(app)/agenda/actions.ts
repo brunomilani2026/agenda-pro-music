@@ -88,6 +88,8 @@ export async function fetchAgendaStudents(): Promise<any[]> {
       guardianEmail: (s as any).guardian_email || '',
       guardianName: (s as any).guardian_name || '',
       guardianPhone: (s as any).guardian_phone || '',
+      pausedUntil: (s as any).paused_until || '',
+      pauseNote: (s as any).pause_note || '',
       instrument: s.instrument || 'Outros',
       cpf: s.cpf || '',
       packagetype: s.packagetype || 'avulsa',
@@ -285,6 +287,8 @@ export async function updateAgendaStudent(
       instrument: studentData.instrument || 'Outros',
       cpf: studentData.cpf ? unmask(studentData.cpf) : null,
       packagetype: studentData.packagetype || 'avulsa',
+      // Reativado pela ficha: encerra a pausa (só existe o que limpar se o aluno estava pausado).
+      ...(status === 'ativo' && (existing as any)?.paused_until ? { paused_until: null, pause_note: null } : {}),
       ...(touchedExpiration ? { expirationdate: expirationUtil(studentData.expirationdate, studentData.packagetype), ...billingDayFields(studentData.expirationdate, studentData.packagetype) } : {}),
       lessonprice: studentData.lessonPrice || 0,
       paymentmethod: studentData.paymentMethod || 'Pix',

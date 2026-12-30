@@ -11,6 +11,7 @@ import { maskCPF, unmask, getLocalISODate, addMonthsKeepDay } from "@/lib/utils"
 import { emailFailureText } from "@/lib/email-failure";
 import NotificationComposer from "@/components/NotificationComposer";
 import PhoneInput from "@/components/ui/PhoneInput";
+import { BotaoPausa, SeloPausado, estaPausado } from "@/components/PausaAluno";
 import { useSortableRows, SortableTh } from "@/lib/sortable-rows";
 import { filtrarAlunos, FILTROS_VAZIOS, haFiltroAtivo, type FiltrosAlunos } from "@/lib/filtro-alunos";
 
@@ -26,6 +27,11 @@ export default function AlunosPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState<Partial<Student>>({});
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  const aposPausa = (message: string, type: 'success' | 'error') => {
+    setNotification({ message, type });
+    refreshStudents({ maxAgeMs: 0 });
+  };
 
   // instruments vem do AppContext — sem fetch extra
   const dynamicInstruments = instruments.length ? instruments : ["violão", "guitarra", "piano"];
@@ -269,6 +275,12 @@ export default function AlunosPage() {
   return (
     <div className="flex flex-col w-full h-full bg-gray-900 p-4 md:p-8 rounded-tl-[2rem] animate-fade-in gap-8">
 
+      {students.some(s => estaPausado(s) && s.pausedUntil! <= getLocalISODate()) && (
+        <div className="shrink-0 rounded-2xl border border-violet-500/30 bg-violet-500/10 px-5 py-3 text-sm text-violet-200">
+          Hora de confirmar a volta de: {students.filter(s => estaPausado(s) && s.pausedUntil! <= getLocalISODate()).map(s => s.name).join(', ')}.
+        </div>
+      )}
+
       {/* Cabeçalho */}
       <div className="shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
@@ -403,6 +415,7 @@ export default function AlunosPage() {
                     <button onClick={() => setNotifyTarget({ student })} className="p-2 text-gray-500 hover:text-sky-400 hover:bg-sky-500/10 rounded-xl transition-all" title="Enviar aviso">
                       <Bell className="w-5 h-5" />
                     </button>
+                    <BotaoPausa student={student} onDone={aposPausa} />
                     <button onClick={() => { setGradeForm({ weekday: '1', startTime: '10:00', weeks: 'auto' }); setGradeModal({ student }); }} className="p-2 text-gray-500 hover:text-indigo-400 hover:bg-indigo-500/10 rounded-xl transition-all" title="Grade Semanal">
                       <CalendarClock className="w-5 h-5" />
                     </button>
@@ -444,6 +457,8 @@ export default function AlunosPage() {
                       <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
                       <span className="text-[10px] font-black uppercase tracking-widest">Ativo</span>
                     </div>
+                  ) : estaPausado(student) ? (
+                    <SeloPausado student={student} />
                   ) : student.status === "bloqueado" ? (
                     <div className="flex items-center gap-2 flex-wrap">
                       <div className="flex items-center gap-1.5 px-3 py-1 bg-orange-500/15 text-orange-400 rounded-full border border-orange-500/30">
@@ -585,6 +600,8 @@ export default function AlunosPage() {
                             <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
                             <span className="text-[10px] font-black uppercase tracking-widest">Ativo</span>
                           </div>
+                        ) : estaPausado(student) ? (
+                          <SeloPausado student={student} />
                         ) : student.status === "bloqueado" ? (
                           <div className="flex flex-col items-center gap-1">
                             <div className="flex items-center gap-1.5 px-3 py-1 bg-orange-500/15 text-orange-400 rounded-full border border-orange-500/30">
@@ -641,6 +658,7 @@ export default function AlunosPage() {
                         >
                           <Bell className="w-5 h-5" />
                         </button>
+                        <BotaoPausa student={student} onDone={aposPausa} />
                         <button
                           onClick={() => { setGradeForm({ weekday: '1', startTime: '10:00', weeks: 'auto' }); setGradeModal({ student }); }}
                           className="p-2.5 text-gray-500 hover:text-indigo-400 hover:bg-indigo-500/10 rounded-xl transition-all"
